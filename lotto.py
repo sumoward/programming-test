@@ -1,35 +1,37 @@
-"""
-    The  Irish  lottery  draw  takes  place  twice  weekly  on  a  Wednesday
-     and  a   Saturday  at  8pm.  Write  a  function  that  calculates
-      and  returns  the  next   valid  draw
-      date  based  on  the  current  date
-      and  time  and  also  on  an   optional  supplied  date.
+"""Calculate the next Wednesday or Saturday draw at 20:00 Dublin time."""
 
-"""
-from datetime import datetime
-from datetime import timedelta
-from datetime import time
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+DUBLIN = ZoneInfo('Europe/Dublin')
+DRAW_WEEKDAYS = (2, 5)
+DRAW_TIME = time(20)
 
 
-def lotto_day(chosen_day=datetime.today().date()):
+def lotto_day(chosen_day=None):
+    """Return the date of the first draw strictly after the supplied time.
 
-    if isinstance(chosen_day, str):
-        chosen_day = datetime.strptime(chosen_day, '%Y-%m-%d').date()
-    day = chosen_day.weekday()
-    # the key is the day, the value is the number of days
-    # to next draw 0 = mon, 1 - tues etc
-    lotto_day = {0: 2, 1: 1, 2: 0, 3: 2, 4: 1, 5: 0, 6: 3}
-
-    if lotto_day[day] == 0:
-        #  it is a lotto day then check the time
-        check_time = datetime.today().time()
-        if check_time < time(20, 0, 0):
-            next_date = chosen_day + timedelta(days=lotto_day[day] + 1)
+    Interpret dates and YYYY-MM-DD strings as midnight in Dublin, and naive
+    datetimes as local Dublin time. With no argument, use the current time.
+    """
+    if chosen_day is None:
+        local = datetime.now(DUBLIN)
+    elif isinstance(chosen_day, datetime):
+        if chosen_day.utcoffset() is None:
+            local = chosen_day.replace(tzinfo=DUBLIN)
+        else:
+            local = chosen_day.astimezone(DUBLIN)
     else:
-        next_date = chosen_day + timedelta(days=lotto_day[day])
+        if isinstance(chosen_day, str):
+            chosen_day = datetime.strptime(chosen_day, '%Y-%m-%d').date()
+        local = datetime.combine(chosen_day, time.min, tzinfo=DUBLIN)
 
-    return next_date
+    day = local.date()
+    if local.time() >= DRAW_TIME:
+        day += timedelta(days=1)
+    days_until_draw = min((weekday - day.weekday()) % 7 for weekday in DRAW_WEEKDAYS)
+    return day + timedelta(days=days_until_draw)
+
 
 if __name__ == '__main__':
-    lotto_day()
-    lotto_day('2014-07-18')
+    print(lotto_day())
