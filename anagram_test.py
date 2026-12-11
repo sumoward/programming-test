@@ -7,12 +7,8 @@ import unittest
 from anagram import anagram
 
 
-class annagramTestCase(unittest.TestCase):
-
-    def setUp(self):
-        pass
-
-    def test_annagram(self):
+class AnagramTestCase(unittest.TestCase):
+    def test_anagram(self):
         word = 'dog'
         word_list = ['cat', 'dog', 'got', 'sheep', 'GOT', 'cat', 'DOG', 'god']
         self.assertEqual(['god'], anagram(word, word_list))
@@ -30,6 +26,10 @@ class annagramTestCase(unittest.TestCase):
                           'rapes', 'reaps', 'spare',
                           'spear'], anagram(word, word_list))
         self.assertEqual(12, len(anagram(word, word_list)))
+
+    def test_ignores_case_in_word_and_candidates(self):
+        self.assertEqual(['god'], anagram('DoG', ('DOG', 'God', 'god')))
+        self.assertEqual([], anagram('dog', ()))
 
 
 if __name__ == "__main__":

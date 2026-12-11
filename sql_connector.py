@@ -1,45 +1,55 @@
-"""
-InnoDB is transactional. You need to call connection.commit() after inserts/deletes/updates.
+"""Create, insert into, and read from a MySQL table using PyMySQL."""
 
-"""
-import pymysql
+import os
 
 
-class manageDB():
+class manageDB:
+    """Manage demo users over an existing PyMySQL connection."""
 
-    def __init__(self):
-        self.host = '127.0.0.1'
-        self.port = 3306
-        self.database = 'dedsert-test'
-        self.user = "root"
-        self.password = "qwerty"
-        # create table
-        self.connection = pymysql.connect(self.host, self.user,
-                                          self.password, self.database)
-        self.cur = self.connection.cursor()
-        self.cur.execute('CREATE TABLE IF NOT EXISTS dedsert_test(id INT NOT NULL AUTO_INCREMENT, name VARCHAR (40), age INT, job_title VARCHAR (40), PRIMARY KEY(id))ENGINE=InnoDB') 
+    def __init__(self, connection):
+        self.connection = connection
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                'CREATE TABLE IF NOT EXISTS dedsert_test ('
+                'id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, '
+                'name VARCHAR(40), age INT, job_title VARCHAR(40)'
+                ') ENGINE=InnoDB'
+            )
 
     def __str__(self):
-        pipeline = 'SELECT * FROM dedsert_test;'
-        self.cur.execute(pipeline)
-        info = [item for item in self.cur.fetchall()]
-        return str(info)
+        with self.connection.cursor() as cursor:
+            cursor.execute('SELECT id, name, age, job_title FROM dedsert_test ORDER BY id')
+            return str(list(cursor.fetchall()))
 
     def add_user(self, name, age, job):
-        pipeline = "INSERT INTO dedsert_test (name, age, job_title) VALUES('" + name + "'," + str(age) + ",'" + job + "');"
-        self.cur.execute(pipeline)
-        # InnoDB is transactional. You need to call connection.commit() after inserts/deletes/updates.
+        """Insert one row and commit the transaction."""
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                'INSERT INTO dedsert_test (name, age, job_title) VALUES (%s, %s, %s)',
+                (name, age, job),
+            )
         self.connection.commit()
- 
+
     def db_close(self):
-        pipeline = 'Drop table dedsert_test;'
-        self.cur.execute(pipeline)
-        self.connection.commit()
-        self.cur.close()
+        """Close the connection without deleting any data."""
         self.connection.close()
 
+
+def main():
+    import pymysql
+
+    with pymysql.connect(
+        host=os.environ.get('MYSQL_HOST', '127.0.0.1'),
+        port=int(os.environ.get('MYSQL_PORT', '3306')),
+        user=os.environ['MYSQL_USER'],
+        password=os.environ['MYSQL_PASSWORD'],
+        database=os.environ['MYSQL_DATABASE'],
+        connect_timeout=5,
+    ) as connection:
+        database = manageDB(connection)
+        database.add_user('Example User', 34, 'Developer')
+        print(database)
+
+
 if __name__ == "__main__":
-    dedsert = manageDB()
-    dedsert.add_user('bran14', 134, 'astronaut')
-    print(dedsert)
-    dedsert.db_close()
+    main()
